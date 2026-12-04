@@ -528,7 +528,10 @@ async function renderAdminRanking() {
         <input class="fw82" id="a-adh" placeholder="Adh %" type="number" min="0" max="100" step="0.01" />
         <input class="fw82" id="a-aht" placeholder="AHT (s)" type="number" min="0" step="1" />
         <button class="btn-add" onclick="addAgent()">+ Add</button>
+        <button class="btn-ghost" onclick="document.getElementById('agent-csv-input').click()" style="height:38px;font-size:12px">&#8679; Upload CSV</button>
+        <input type="file" id="agent-csv-input" accept=".csv" style="display:none" onchange="handleAgentCSV(this)" />
       </div>
+      <div id="agent-upload-msg" style="margin-bottom:8px"></div>
       ${!agents.length ? '<div class="empty">No agents yet. Add your first PA above.</div>' : `
       <table>
         <thead><tr>
@@ -610,7 +613,10 @@ async function renderAdminShifts() {
       <div class="add-bar">
         <input class="f1" id="s-name" placeholder="e.g. 4x11, Wed Thu Fri RD, 10:30AM" />
         <button class="btn-add" onclick="addShift()">+ Add shift</button>
+        <button class="btn-ghost" onclick="document.getElementById('shift-csv-input').click()" style="height:38px;font-size:12px">&#8679; Upload CSV</button>
+        <input type="file" id="shift-csv-input" accept=".csv" style="display:none" onchange="handleShiftCSV(this)" />
       </div>
+      <div id="shift-upload-msg" style="margin-bottom:8px"></div>
       ${!shifts.length ? '<div class="empty">No shifts yet.</div>' :
         shifts.map(s=>`
           <div class="shift-row" id="shift-row-${s.id}">
@@ -1057,6 +1063,90 @@ function showToast(msg, type='success') {
   t.textContent = msg;
   document.body.appendChild(t);
   setTimeout(() => { t.style.opacity='0'; setTimeout(() => t.remove(), 300); }, 2200);
+}
+
+// ── CSV UPLOAD ────────────────────────────
+function parseCSV(text) {
+  var lines = text.trim().split(/\r?\n/);
+  if (!lines.length) return { headers: [], rows: [] };
+  var headers = lines[0].split(',').map(function(h){ return h.trim().replace(/^"|"$/g,'').toLowerCase(); });
+  var rows = [];
+  for (var i = 1; i < lines.length; i++) {
+    var cols = lines[i].split(',').map(function(c){ return c.trim().replace(/^"|"$/g,''); });
+    if (cols.every(function(c){ return !c; })) continue;
+    var row = {};
+    headers.forEach(function(h, j){ row[h] = cols[j] || ''; });
+    rows.push(row);
+  }
+  return { headers: headers, rows: rows };
+}
+
+async function handleAgentCSV(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var text = await file.text();
+  input.value = '';
+  var parsed = parseCSV(text);
+  var rows = parsed.rows;
+  if (!rows.length) { showToast('CSV is empty', 'error'); return; }
+
+  // Find columns: pos_id / pos id, adherence / adh, aht
+  var headers = parsed.headers;
+  var posCol = headers.find(function(h){ return h==='pos_id'||h==='pos id'||h==='posid'||h==='pos'; });
+  var adhCol = headers.find(function(h){ return h==='adherence'||h==='adh'||h==='adherence %'||h==='adh %'; });
+  var ahtCol = headers.find(function(h){ return h==='aht'||h==='aht (s)'||h==='aht(s)'; });
+
+  if (!posCol || !adhCol || !ahtCol) {
+    showToast('CSV needs columns: POS ID, Adherence, AHT', 'error');
+    return;
+  }
+
+  var msgEl = document.getElementById('agent-upload-msg');
+  msgEl.innerHTML = '<span class="spinner"></span>Uploading…';
+  var added = 0; var skipped = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var posId = (r[posCol]||'').toUpperCase();
+    var adh = parseFloat(r[adhCol]);
+    var aht = parseInt(r[ahtCol]);
+    if (!posId || isNaN(adh) || isNaN(aht)) { skipped++; continue; }
+    try {
+      await api('/agents', 'POST', { name: posId, pos_id: posId, adherence: adh, aht: aht, agent_type: TYPE });
+      added++;
+    } catch(e) { skipped++; }
+  }
+  msgEl.innerHTML = '<div class="success-msg">Done: ' + added + ' added, ' + skipped + ' skipped.</div>';
+  setTimeout(function(){ msgEl.innerHTML=''; }, 4000);
+  await renderAdminRanking();
+}
+
+async function handleShiftCSV(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var text = await file.text();
+  input.value = '';
+  var parsed = parseCSV(text);
+  var rows = parsed.rows;
+  if (!rows.length) { showToast('CSV is empty', 'error'); return; }
+
+  // Accept any single column, or a column named "shift" / "shift name" / "name"
+  var headers = parsed.headers;
+  var nameCol = headers.find(function(h){ return h==='shift name'||h==='shift'||h==='name'; }) || headers[0];
+
+  var msgEl = document.getElementById('shift-upload-msg');
+  msgEl.innerHTML = '<span class="spinner"></span>Uploading…';
+  var added = 0; var skipped = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var name = (rows[i][nameCol]||'').trim();
+    if (!name) { skipped++; continue; }
+    try {
+      await api('/shifts', 'POST', { name: name, shift_type: TYPE });
+      added++;
+    } catch(e) { skipped++; }
+  }
+  msgEl.innerHTML = '<div class="success-msg">Done: ' + added + ' added, ' + skipped + ' skipped.</div>';
+  setTimeout(function(){ msgEl.innerHTML=''; }, 4000);
+  await renderAdminShifts();
 }
 
 init();
