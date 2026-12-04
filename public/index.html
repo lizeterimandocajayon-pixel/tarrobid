@@ -441,6 +441,19 @@ function renderAdminShell() {
   setTimeout(function() { goAdmin('ranking'); }, 0);
 }
 
+function switchGroup(type) {
+  TYPE = type;
+  var typeBadge = document.getElementById('type-badge');
+  if (typeBadge) typeBadge.textContent = type + ' Bidding';
+  var grpPA = document.getElementById('grp-PA');
+  var grpPE = document.getElementById('grp-PE');
+  if (grpPA) grpPA.classList.toggle('active', type === 'PA');
+  if (grpPE) grpPE.classList.toggle('active', type === 'PE');
+  var grpArc = document.getElementById('grp-archive');
+  if (grpArc) grpArc.classList.remove('active');
+  goAdmin('ranking');
+}
+
 function goAdmin(tab) {
   if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
   adminTab = tab;
