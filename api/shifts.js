@@ -20,10 +20,6 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const { name, shift_type = 'PA' } = req.body;
       if (!name) return res.status(400).json({ error: 'Name required' });
-      const existing = await sql`
-        SELECT id FROM shifts WHERE name = ${name} AND shift_type = ${shift_type}
-      `;
-      if (existing.length) return res.status(409).json({ error: 'Shift already exists' });
       const [shift] = await sql`
         INSERT INTO shifts (name, shift_type) VALUES (${name}, ${shift_type}) RETURNING *
       `;
