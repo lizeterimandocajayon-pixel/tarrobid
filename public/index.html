@@ -444,11 +444,21 @@ function renderAdminShell() {
 function goAdmin(tab) {
   if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
   adminTab = tab;
-  document.querySelectorAll('#screen-admin .ntab').forEach((el, i) => {
-    el.classList.toggle('active', ['ranking','shifts','bids','live','results','archive','pe'][i] === tab);
+  // Update sub-nav active state
+  ['ranking','shifts','bids','live','results'].forEach(function(t) {
+    var el = document.getElementById('sub-'+t);
+    if (el) el.classList.toggle('active', t === tab);
   });
-  ['ranking','shifts','bids','live','results','archive','pe'].forEach(t => {
-    document.getElementById('apane-'+t).style.display = t===tab ? 'block' : 'none';
+  // Update group-nav active state
+  var grpPA = document.getElementById('grp-PA');
+  var grpPE = document.getElementById('grp-PE');
+  var grpArc = document.getElementById('grp-archive');
+  if (grpPA) grpPA.classList.toggle('active', TYPE==='PA' && tab!=='archive');
+  if (grpPE) grpPE.classList.toggle('active', TYPE==='PE' && tab!=='archive');
+  if (grpArc) grpArc.classList.toggle('active', tab==='archive');
+  ['ranking','shifts','bids','live','results','archive'].forEach(t => {
+    var el = document.getElementById('apane-'+t);
+    if (el) el.style.display = t===tab ? 'block' : 'none';
   });
   if (resultsTimer) { clearInterval(resultsTimer); resultsTimer = null; }
   if (tab==='ranking') renderAdminRanking();
