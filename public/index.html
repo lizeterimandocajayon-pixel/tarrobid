@@ -508,7 +508,7 @@ async function renderAdminRanking() {
 
   el.innerHTML = `
     <div class="stats">
-      <div class="stat"><div class="stat-v">${agents.length}</div><div class="stat-l">Total PAs</div></div>
+      <div class="stat"><div class="stat-v">${agents.length}</div><div class="stat-l">Total ${TYPE}s</div></div>
       <div class="stat"><div class="stat-v">${shifts.length}</div><div class="stat-l">Shifts</div></div>
       <div class="stat"><div class="stat-v">${bids.length}</div><div class="stat-l">Bids placed</div></div>
     </div>
@@ -674,7 +674,7 @@ async function renderAdminBids() {
     ${locked ? `<div class="warn">⚠ Bidding is currently closed. Open it on the Ranking tab to allow bids.</div>` : `<div class="success-msg">✓ Bidding is open. You can enter agent preferences below.</div>`}
     <div class="card">
       <div class="card-head">
-        <span class="card-title">PA Bids</span>
+        <span class="card-title">${TYPE} Bids</span>
         <span class="cnt-badge">${bids.length}/${agents.length} submitted</span>
       </div>
       ${agents.map((a,i) => {
@@ -744,7 +744,7 @@ async function renderLiveView(paneId) {
   el.innerHTML = `
     <div class="card" style="margin-bottom:12px">
       <div class="card-head" style="margin-bottom:4px">
-        <span class="card-title">Live bid board — PA</span>
+        <span class="card-title">Live bid board &#8212; ${TYPE}</span>
         <span style="font-size:11px;color:var(--text3)">Refreshes every 4s</span>
       </div>
       <p style="font-size:12px;color:var(--text3)">Purple = projected winner · Contested = multiple bidders</p>
