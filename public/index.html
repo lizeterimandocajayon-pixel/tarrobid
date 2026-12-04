@@ -427,6 +427,16 @@ function renderAdminShell() {
   }
 
   document.getElementById('screen-admin').innerHTML = `
+    <div class="card" style="margin-bottom:16px" id="ann-admin-card">
+      <div class="card-head"><span class="card-title">Announcement banner</span></div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Shown to agents at the top of their bid screen. Leave blank to hide it.</p>
+      <div style="display:flex;gap:8px;align-items:flex-start">
+        <textarea id="ann-text" rows="2" style="flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;resize:vertical" placeholder="e.g. Bidding is now open! Submit your 3 shift preferences."></textarea>
+        <button class="btn-primary" onclick="saveAnnouncement()" style="height:38px;white-space:nowrap">Save</button>
+        <button class="btn-ghost" onclick="clearAnnouncement()" style="height:38px;white-space:nowrap">Clear</button>
+      </div>
+      <div id="ann-admin-msg" style="margin-top:8px;font-size:12px"></div>
+    </div>
     <div class="nav" id="main-nav" style="margin-bottom:6px">
       <button class="ntab active" id="grp-PA" onclick="switchGroup('PA')">PA Bidding</button>
       <button class="ntab" id="grp-PE" onclick="switchGroup('PE')">PE Bidding</button>
@@ -447,6 +457,8 @@ function renderAdminShell() {
     <div id="apane-archive" style="display:none"></div>`;
   showScreen('admin');
   TYPE = 'PA';
+  // Load saved announcement into field
+  api('/announcement').then(function(r){ if(r&&r.message) document.getElementById('ann-text').value=r.message; }).catch(function(){});
   setTimeout(function() { goAdmin('ranking'); }, 0);
 }
 
@@ -523,17 +535,6 @@ async function renderAdminRanking() {
         : `<button class="btn-open" onclick="toggleBidding(true)">🟢 Open bidding</button>`}
     </div>
 
-    <div class="card" style="margin-bottom:16px">
-      <div class="card-head"><span class="card-title">Announcement banner</span></div>
-      <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Shown to agents at the top of their bid screen. Leave blank to hide it.</p>
-      <div style="display:flex;gap:8px;align-items:flex-start">
-        <textarea id="ann-text" rows="2" style="flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;resize:vertical" placeholder="e.g. Bidding is now open! Submit your 3 shift preferences."></textarea>
-        <button class="btn-primary" onclick="saveAnnouncement()" style="height:38px;white-space:nowrap">Save</button>
-        <button class="btn-ghost" onclick="clearAnnouncement()" style="height:38px;white-space:nowrap">Clear</button>
-      </div>
-      <div id="ann-admin-msg" style="margin-top:8px;font-size:12px"></div>
-    </div>
-
     <div class="card">
       <div class="card-head">
         <span class="card-title">${TYPE} Adherence Ranking</span>
@@ -575,11 +576,6 @@ async function renderAdminRanking() {
       </table>`}
     </div>`;
   document.getElementById('a-pos').addEventListener('keydown', e => e.key==='Enter' && addAgent());
-  // Load saved announcement
-  try {
-    const ann = await api('/announcement');
-    if (ann && ann.message) document.getElementById('ann-text').value = ann.message;
-  } catch(e) {}
 }
 
 async function saveAnnouncement() {
