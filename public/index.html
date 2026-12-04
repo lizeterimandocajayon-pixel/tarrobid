@@ -438,7 +438,7 @@ function renderAdminShell() {
     <div id="apane-archive" style="display:none"></div>`;
   showScreen('admin');
   TYPE = 'PA';
-  goAdmin('ranking');
+  setTimeout(function() { goAdmin('ranking'); }, 0);
 }
 
 function goAdmin(tab) {
