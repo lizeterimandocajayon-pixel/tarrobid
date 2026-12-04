@@ -391,8 +391,17 @@ async function doAgentLogin() {
   const posId = document.getElementById('agent-pos').value.trim().toUpperCase();
   if (!posId) { document.getElementById('agent-err').textContent = 'Enter your POS ID.'; return; }
   try {
-    const agents = await api(`/agents?type=${TYPE}`);
-    const agent = agents.find(a => a.pos_id && a.pos_id.toUpperCase() === posId);
+    const [paAgents, peAgents] = await Promise.all([
+      api('/agents?type=PA'),
+      api('/agents?type=PE')
+    ]);
+    var agent = paAgents.find(function(a){ return a.pos_id && a.pos_id.toUpperCase() === posId; });
+    if (agent) {
+      TYPE = 'PA';
+    } else {
+      agent = peAgents.find(function(a){ return a.pos_id && a.pos_id.toUpperCase() === posId; });
+      if (agent) TYPE = 'PE';
+    }
     if (!agent) {
       document.getElementById('agent-err').textContent = 'POS ID not found. Check with your TL.';
       return;
